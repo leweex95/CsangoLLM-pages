@@ -85,7 +85,8 @@ function renderEditor() {
   const v=current(x.id), top=make('div','detailtop');
   top.append(make('span','sectionlabel','ENTRY REVIEW'),make('span','pill',local?'Local import':'Synthetic demo'));
   root.append(top,make('h2','entrytitle',x.source),make('p','sourceid',x.id+' · '+(x.origin || 'local')));
-  if(local && v.model_uncertain) root.append(make('p','hint','Model proposal flagged as uncertain.'));
+  if(local && v.model_uncertain) root.append(make('p','hint','Proposal flagged for additional review.'));
+  if(local && v.qc_decision==='review') root.append(make('p','hint','Local language detection is inconclusive.'));
   const card=make('div','textcard');
   card.append(make('span','fieldlabel','SOURCE TEXT'),make('p','source',x.source)); root.append(card);
   if (x.before || x.after) {
@@ -181,6 +182,7 @@ async function poll() {
   if(!pending || local)return;
   for(let i=0;i<24 && pending;i++) {
     await new Promise(r=>setTimeout(r,5000));
+    if(local)return;
     try {await loadPublic();renderAll()} catch (_) {}
   }
   if(pending) {
