@@ -26,7 +26,7 @@ data = json.loads(path.read_text(encoding="utf-8"))
 if any(h["request_id"] == request_id for h in data["history"]):
     print("Already applied")
     sys.exit(0)
-tags = {"romanian", "non_original", "low_value", "unintelligible"}
+tags = {"romanian", "non_original", "low_value", "unintelligible", "auto_labeled"}
 seen = set()
 now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
 revisions = []

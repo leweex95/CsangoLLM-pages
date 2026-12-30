@@ -4,7 +4,8 @@ const TAGS = [
   ['romanian','Romanian only','#79bdf0','Entire utterance is Romanian'],
   ['non_original','Non-original speech','#b8a0f4','Editorial or administrative material'],
   ['low_value','Low value','#f2bd6d','Limited value for this dataset'],
-  ['unintelligible','Unintelligible','#fa8887','Meaning cannot be established']
+  ['unintelligible','Unintelligible','#fa8887','Meaning cannot be established'],
+  ['auto_labeled','Auto-labeled','#78dcb0','Machine-proposed label']
 ];
 const $ = id => document.getElementById(id);
 const make = (tag, cls, text) => {
@@ -15,7 +16,7 @@ const make = (tag, cls, text) => {
 };
 let lex = [], data = {version:0, entries:{}, history:[]}, drafts = {}, selected = null;
 let filter = 'all', query = '', local = false, publicSnapshot = null, pending = null;
-let consoleToken = null;
+let consoleToken = null, managed = false;
 if (['localhost','127.0.0.1'].includes(location.hostname)) {
   fetch('/api/session').then(r=>r.ok?r.json():null).then(s=>{
     consoleToken=s?.token||null; updateRelease();
@@ -49,7 +50,7 @@ function renderStats() {
   const pct = lex.length ? Math.round(100*n/lex.length) : 0;
   $('percent').textContent = pct+'%'; $('bar').style.width = pct+'%';
   $('progress').textContent = n+' of '+lex.length+' reviewed';
-  $('version').textContent = local ? 'Local v'+data.version : 'v'+data.version;
+  $('version').textContent = local ? 'Local revision '+data.version : 'Synthetic demo';
   const nDraft = Object.keys(drafts).length;
   $('dirty').textContent = nDraft ? nDraft+' pending '+(nDraft===1?'entry':'entries') : 'No pending changes';
   $('save').disabled = !nDraft;
@@ -116,7 +117,7 @@ function renderEditor() {
   const x=lex.find(v=>v.id===selected);
   if (!x) {root.append(make('p','empty','Select an entry to review.'));return}
   const v=current(x.id), top=make('div','detailtop');
-  top.append(make('span','sectionlabel','ENTRY REVIEW'),make('span','pill',local?'Local import':'Synthetic demo'));
+  top.append(make('span','sectionlabel','ENTRY REVIEW'),make('span','pill',local?'Private research data':'Synthetic demo'));
   root.append(top,make('h2','entrytitle',x.source),make('p','sourceid',x.id+' · '+(x.origin || 'local')));
   if(local && v.model_uncertain) root.append(make('p','hint','Proposal flagged for additional review.'));
   if(local && v.qc_decision==='review') root.append(make('p','hint','Local language detection is inconclusive.'));
@@ -170,6 +171,20 @@ async function loadPublic() {
 }
 async function init() {
   try {
+    if (['localhost','127.0.0.1'].includes(location.hostname)) {
+      const response=await fetch('/api/atlas',{cache:'no-store'});
+      if (!response.ok) throw Error('Private annotation data unavailable.');
+      const obj=await response.json();
+      local=true; managed=true; lex=obj.lexicon; data=obj; selected=lex[0]?.id;
+      for (const [id,label] of Object.entries(data.entries)) {
+        if (label.review_basis === 'owner_directed_bulk_status') {
+          label.tags=[...new Set([...(label.tags||[]),'auto_labeled'])];
+        }
+      }
+      $('sync').textContent='Private local store · training queue';
+      $('public').hidden=true; $('export').hidden=true;
+      renderAll(); return;
+    }
     const response=await fetch('data/lexicon.json'); if(!response.ok)throw Error('load');
     lex=await response.json();
     try {const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');drafts=saved.drafts||{};pending=saved.pending||null} catch (_) {}
@@ -182,6 +197,7 @@ async function init() {
 }
 $('search').oninput=e=>{query=e.target.value.trim().toLocaleLowerCase();renderList()};
 $('save').onclick=()=>{
+  if(managed){savePrivate();return}
   if(local){exportLocal();return}
   if(pending){
     $('modalstatus').textContent='A submission is awaiting processing. Check repository issues before clearing the marker.';
@@ -191,6 +207,20 @@ $('save').onclick=()=>{
   $('clear-pending').hidden=true;
   $('modalstatus').textContent=''; $('token').value=''; $('dialog').showModal();
 };
+async function savePrivate() {
+  try {
+    if(!consoleToken) throw Error('Local console connection unavailable.');
+    const changes=Object.entries(drafts).map(([id,v])=>({id,revision:v.revision||0,
+      tags:v.tags,status:v.status,translation:v.translation}));
+    const response=await fetch('/api/atlas/save',{method:'POST',headers:{'Content-Type':'application/json',
+      'X-Console-Token':consoleToken},body:JSON.stringify({changes})});
+    if(!response.ok) throw Error('Save rejected. Reload to check for conflicting revisions.');
+    const receipt=await response.json();
+    const fresh=await (await fetch('/api/atlas',{cache:'no-store'})).json();
+    data=fresh; lex=fresh.lexicon; drafts={}; renderAll();
+    toast('Private revision '+receipt.version+' saved and archived.');
+  } catch(error) { toast(error.message); }
+}
 $('dialog').addEventListener('close',()=>$('token').value='');
 $('clear-pending').onclick=()=>{
   if(confirm('Check GitHub issues first. Clear the pending marker and retain your drafts?')){

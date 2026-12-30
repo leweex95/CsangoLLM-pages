@@ -7,3 +7,11 @@ nav button[aria-current=page]{background:#182c32;color:#7de3ca;border-color:#315
 button:focus-visible{outline:2px solid #7de3ca;outline-offset:2px}
 iframe{display:block;width:100%;height:calc(100dvh - 116px);border:0;background:#0c111c}
 @media(max-width:600px){header,nav{padding:.65rem}.brand span{display:none}}
+body{background:radial-gradient(ellipse at 18% 0%,#172b32 0,transparent 36%),#0c111c}
+header{background:#101925;border-bottom:1px solid #29374a;gap:1rem}
+.brand i{font-style:normal;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#1a3534;border:1px solid #31594f}
+.connection{display:flex;align-items:center;gap:1rem}.connection a{color:#7de3ca;text-decoration:none;border:1px solid #31594f;border-radius:.6rem;padding:.45rem .7rem;font-size:.8rem}
+.connection a[hidden]{display:none}nav{background:#101925;gap:.45rem}nav button{transition:background .16s,color .16s,border .16s}
+nav button:hover{background:#182c32;color:#e4eaf3}iframe{background:#0c111c}
+@media(max-width:600px){#environment{display:none}.connection{gap:.3rem}.brand{gap:.4rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

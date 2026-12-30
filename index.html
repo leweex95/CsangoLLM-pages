@@ -3,12 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c111c">
   <title>CsángóLLM · Research console</title>
   <link rel="stylesheet" href="console.css">
 </head>
 <body>
-  <header><div class="brand">✳ <strong>CsángóLLM</strong><span>Research console</span></div>
-    <span id="environment">Public workspace</span></header>
+  <header><div class="brand"><i aria-hidden="true">✳</i><strong>CsángóLLM</strong><span>Research console</span></div>
+    <div class="connection"><span id="environment">Public workspace</span>
+      <a id="local-link" href="http://127.0.0.1:18770/" target="_blank" rel="noopener">Open local console ↗</a></div></header>
   <nav aria-label="Research tools" id="tabs"></nav>
   <main><iframe id="workspace" title="Research workspace"></iframe></main>
   <script src="console.js"></script>
