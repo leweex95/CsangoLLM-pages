@@ -1,0 +1,48 @@
+name: Apply public annotations
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: write
+  issues: write
+jobs:
+  apply:
+    if: startsWith(github.event.issue.body, 'csango-annotation-v1')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate and commit version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp scripts/apply.py "$RUNNER_TEMP/apply.py"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin annotation-data
+            git checkout -B annotation-data FETCH_HEAD
+            python3 "$RUNNER_TEMP/apply.py"
+            if git diff --quiet -- data/annotations.json; then
+              break
+            fi
+            git add data/annotations.json
+            git commit -m "Record annotation revision from issue #$ISSUE_NUMBER"
+            if git push origin HEAD:refs/heads/annotation-data; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+          done
+          gh issue comment "$ISSUE_NUMBER" --body "Revision committed to the annotation-data branch."
+          gh issue close "$ISSUE_NUMBER"
+      - name: Report rejected revision
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --body "Revision could not be applied. Check the workflow log for validation, conflict, or repository permission errors."
