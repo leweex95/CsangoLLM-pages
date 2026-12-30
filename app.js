@@ -15,6 +15,12 @@ const make = (tag, cls, text) => {
 };
 let lex = [], data = {version:0, entries:{}, history:[]}, drafts = {}, selected = null;
 let filter = 'all', query = '', local = false, publicSnapshot = null, pending = null;
+let consoleToken = null;
+if (['localhost','127.0.0.1'].includes(location.hostname)) {
+  fetch('/api/session').then(r=>r.ok?r.json():null).then(s=>{
+    consoleToken=s?.token||null; updateRelease();
+  }).catch(()=>{});
+}
 const storageKey = 'csango-atlas-public-drafts-v1';
 const stamp = value => value ? new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}) : 'Never revised';
 const base = id => data.entries[id] || {tags:lex.find(x=>x.id===id)?.tags || [],status:'pending',translation:lex.find(x=>x.id===id)?.translation || '',updated_at:null,revision:0};
@@ -47,6 +53,7 @@ function renderStats() {
   const nDraft = Object.keys(drafts).length;
   $('dirty').textContent = nDraft ? nDraft+' pending '+(nDraft===1?'entry':'entries') : 'No pending changes';
   $('save').disabled = !nDraft;
+  updateRelease();
   if(pending) $('dirty').textContent='Awaiting GitHub processing';
   $('filters').replaceChildren();
   for (const [key,label,color] of [['all','All entries','#91a49f'],['pending','Needs review','#91a49f'],...TAGS]) {
@@ -58,6 +65,32 @@ function renderStats() {
     b.onclick=()=>{filter=key;renderAll(false)}; $('filters').append(b);
   }
 }
+function updateRelease() {
+  try {
+    if (!consoleToken) throw Error('Official releases require the local research console.');
+    if (!local) throw Error('Import a local dataset with frozen split assignments.');
+    const release = ReleaseGate.prepareRelease(lex, data.entries, $('release-version').value,
+      Object.keys(drafts).length > 0);
+    $('release').disabled = false;
+    $('release-status').textContent = Object.entries(release.counts).map(([k,v])=>k+' '+v).join(' · ');
+  } catch (error) {
+    $('release').disabled = true; $('release-status').textContent = error.message;
+  }
+}
+$('release-version').oninput = updateRelease;
+$('release').onclick = async () => {
+  try {
+    if (!local) throw Error('Local dataset required.');
+    const result = ReleaseGate.prepareRelease(lex, data.entries, $('release-version').value,
+      Object.keys(drafts).length > 0);
+    if (!consoleToken) throw Error('Local console required.');
+    const response=await fetch('/api/datasets/release',{method:'POST',
+      headers:{'Content-Type':'application/json','X-Console-Token':consoleToken},
+      body:JSON.stringify(result)});
+    if (!response.ok) throw Error('Release rejected. Check frozen assignments and version.');
+    const receipt=await response.json(); toast('Private release '+receipt.version+' saved.');
+  } catch (error) { toast(error.message); }
+};
 function visible() {
   return lex.filter(x=>{
     const v=current(x.id);
@@ -231,6 +264,14 @@ $('file').onchange=async e=>{
     if(!Array.isArray(rows)||!rows.length||rows.length>10000||rows.some(x=>typeof x.id!=='string'||typeof x.source!=='string')||new Set(rows.map(x=>x.id)).size!==rows.length)throw Error('Expected unique id and source fields.');
     if(!local)publicSnapshot={lex,data,drafts,selected,pending};
     local=true;lex=rows;data={version:obj.version||0,entries:obj.entries||{},history:obj.history||[]};
+    if(consoleToken) {
+      const ids=lex.map(row=>row.record_id||row.id);
+      const response=await fetch('/api/datasets/assignments',{method:'POST',
+        headers:{'Content-Type':'application/json','X-Console-Token':consoleToken},
+        body:JSON.stringify({ids})});
+      const assignments=response.ok ? await response.json() : {};
+      lex=lex.map(row=>({...row,split:assignments[row.record_id||row.id] || null}));
+    }
     drafts={};pending=null;selected=lex[0].id;filter='all';query='';$('search').value='';
     $('sync').textContent='Local only · never uploaded';$('export').hidden=false;$('public').hidden=false;
     renderAll();toast('Local dataset loaded.');
