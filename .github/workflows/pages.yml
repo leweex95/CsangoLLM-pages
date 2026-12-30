@@ -18,6 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check studio and revision validation
+        run: |
+          node --check app.js
+          python3 -m unittest discover -s tests -v
       - uses: actions/configure-pages@v5
       - name: Stage public assets
         run: |
