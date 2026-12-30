@@ -17,7 +17,7 @@ let lex = [], data = {version:0, entries:{}, history:[]}, drafts = {}, selected 
 let filter = 'all', query = '', local = false, publicSnapshot = null, pending = null;
 const storageKey = 'csango-atlas-public-drafts-v1';
 const stamp = value => value ? new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}) : 'Never revised';
-const base = id => data.entries[id] || {tags:[],status:'pending',translation:lex.find(x=>x.id===id)?.translation || '',updated_at:null,revision:0};
+const base = id => data.entries[id] || {tags:lex.find(x=>x.id===id)?.tags || [],status:'pending',translation:lex.find(x=>x.id===id)?.translation || '',updated_at:null,revision:0};
 const current = id => drafts[id] || base(id);
 function toast(message) {
   $('toast').textContent = message; $('toast').classList.add('show');
@@ -32,6 +32,7 @@ function change(patch) {
   const id = selected, old = current(id);
   drafts[id] = {...old,...patch,updated_at:new Date().toISOString()};
   persist(); renderList(); renderStats(); renderStamp();
+  if($('discard-draft')) $('discard-draft').hidden=false;
 }
 function renderStamp() {
   const el = $('revision-stamp');
@@ -45,7 +46,8 @@ function renderStats() {
   $('version').textContent = local ? 'Local v'+data.version : 'v'+data.version;
   const nDraft = Object.keys(drafts).length;
   $('dirty').textContent = nDraft ? nDraft+' pending '+(nDraft===1?'entry':'entries') : 'No pending changes';
-  $('save').disabled = !nDraft || !!pending;
+  $('save').disabled = !nDraft;
+  if(pending) $('dirty').textContent='Awaiting GitHub processing';
   $('filters').replaceChildren();
   for (const [key,label,color] of [['all','All entries','#91a49f'],['pending','Needs review','#91a49f'],...TAGS]) {
     const b = make('button','filter'+(filter===key?' active':''));
@@ -72,6 +74,7 @@ function renderList() {
     b.type='button';
     const top=make('div','rowtop'); top.append(make('span','',x.id),make('i','statusdot '+v.status));
     b.append(top,make('div','rowtitle',x.source),make('div','rowbottom',v.translation || 'No proposal'));
+    if(v.updated_at) b.append(make('div','rowtime','Revised · '+stamp(v.updated_at)));
     b.onclick=()=>{selected=x.id;renderList();renderEditor()}; $('list').append(b);
   }
 }
@@ -82,6 +85,7 @@ function renderEditor() {
   const v=current(x.id), top=make('div','detailtop');
   top.append(make('span','sectionlabel','ENTRY REVIEW'),make('span','pill',local?'Local import':'Synthetic demo'));
   root.append(top,make('h2','entrytitle',x.source),make('p','sourceid',x.id+' · '+(x.origin || 'local')));
+  if(local && v.model_uncertain) root.append(make('p','hint','Model proposal flagged as uncertain.'));
   const card=make('div','textcard');
   card.append(make('span','fieldlabel','SOURCE TEXT'),make('p','source',x.source)); root.append(card);
   if (x.before || x.after) {
@@ -92,7 +96,7 @@ function renderEditor() {
   const label=make('label','fieldlabel','HUNGARIAN PROPOSAL'); label.htmlFor='translation';
   const input=make('textarea','translation'); input.id='translation'; input.value=v.translation;
   input.maxLength=500; input.oninput=()=>change({translation:input.value});
-  root.append(label,input,make('div','fieldlabel','QUALITY TAGS · MULTIPLE ALLOWED'));
+  root.append(make('div','fieldlabel','QUALITY TAGS · MULTIPLE ALLOWED'));
   const grid=make('div','taggrid');
   for (const [key,name,color,desc] of TAGS) {
     const b=make('button','tag'); b.type='button'; b.title=desc; b.style.setProperty('--tag',color);
@@ -103,11 +107,15 @@ function renderEditor() {
       change({tags:[...tags]}); b.setAttribute('aria-pressed',String(tags.has(key)));
     }; grid.append(b);
   }
-  root.append(grid);
+  root.append(grid,label,input);
   const bottom=make('div','editbottom'), time=make('span','stamp'); time.id='revision-stamp';
   const reviewed=make('button','primary',v.status==='reviewed'?'Reviewed ✓':'Mark reviewed'); reviewed.type='button';
   reviewed.onclick=()=>{change({status:current(selected).status==='reviewed'?'pending':'reviewed'});renderEditor();renderStats()};
-  bottom.append(time,reviewed); root.append(bottom); renderStamp();
+  bottom.append(time,reviewed); root.append(bottom);
+  const reset=make('button','quiet','Discard entry draft'); reset.type='button';reset.id='discard-draft';
+  reset.hidden=!drafts[selected];
+  reset.onclick=()=>{delete drafts[selected];persist();renderAll()}; root.append(reset);
+  renderStamp();
 }
 function renderAll(editor=true) {
   renderStats();renderList();if(editor)renderEditor();
@@ -118,7 +126,11 @@ async function loadPublic() {
   if (!Number.isInteger(next.version) || !next.entries) throw Error('Invalid dataset');
   data=next;
   if (pending && data.history?.some(h=>h.request_id===pending.id)) {
-    for (const id of pending.ids) delete drafts[id];
+    for (const id of pending.ids) {
+      const d=drafts[id], sent=pending.snapshots?.[id];
+      if(!d || !sent || JSON.stringify([d.tags,d.status,d.translation])===sent) delete drafts[id];
+      else d.revision=data.entries[id]?.revision || d.revision;
+    }
     pending=null;persist();toast('Revision committed to the dataset.');
   }
 }
@@ -137,20 +149,34 @@ async function init() {
 $('search').oninput=e=>{query=e.target.value.trim().toLocaleLowerCase();renderList()};
 $('save').onclick=()=>{
   if(local){exportLocal();return}
-  if(pending || !Object.keys(drafts).length)return;
+  if(pending){
+    $('modalstatus').textContent='A submission is awaiting processing. Check repository issues before clearing the marker.';
+    $('clear-pending').hidden=false;$('dialog').showModal();return;
+  }
+  if(!Object.keys(drafts).length)return;
+  $('clear-pending').hidden=true;
   $('modalstatus').textContent=''; $('token').value=''; $('dialog').showModal();
 };
 $('dialog').addEventListener('close',()=>$('token').value='');
+$('clear-pending').onclick=()=>{
+  if(confirm('Check GitHub issues first. Clear the pending marker and retain your drafts?')){
+    pending=null;persist();renderStats();$('dialog').close();
+  }
+};
 function payload() {
   const ids=Object.keys(drafts);
   if(ids.length>20) throw Error('Save at most 20 entries per submission.');
   return {request_id:crypto.randomUUID(),changes:ids.map(id=>({
-    id,base_revision:base(id).revision||0,tags:drafts[id].tags,
+    id,base_revision:drafts[id].revision||0,tags:drafts[id].tags,
     status:drafts[id].status,translation:drafts[id].translation
   }))};
 }
 function issueBody(p){return 'csango-annotation-v1\n'+JSON.stringify(p)}
-function remember(p) {pending={id:p.request_id,ids:p.changes.map(x=>x.id)};persist();renderStats();$('dialog').close();poll()}
+function remember(p) {
+  pending={id:p.request_id,ids:p.changes.map(x=>x.id),snapshots:Object.fromEntries(
+    p.changes.map(x=>[x.id,JSON.stringify([x.tags,x.status,x.translation])]))};
+  persist();renderStats();$('dialog').close();poll()
+}
 async function poll() {
   if(!pending || local)return;
   for(let i=0;i<24 && pending;i++) {
@@ -159,9 +185,6 @@ async function poll() {
   }
   if(pending) {
     toast('Submission is awaiting GitHub processing. Check the issue or reload.');
-    if(confirm('GitHub has not committed this submission yet. Clear the pending marker to allow a retry? Check the repository issues first.')) {
-      pending=null;persist();renderStats();
-    }
   }
 }
 $('submit').onclick=async()=>{
@@ -187,11 +210,16 @@ $('issue').onclick=()=>{
 };
 function exportLocal() {
   const entries={...data.entries};
-  for(const [id,v] of Object.entries(drafts)) entries[id]={...v,revision:(base(id).revision||0)+1};
-  const result={version:data.version+1,lexicon:lex,entries,history:data.history||[]};
+  const changes=[];
+  for(const [id,v] of Object.entries(drafts)) {
+    entries[id]={...v,revision:(base(id).revision||0)+1}; changes.push({id,...entries[id]});
+  }
+  const version=data.version+1;
+  const history=[...(data.history||[]),{version,updated_at:new Date().toISOString(),changes}];
+  const result={version,lexicon:lex,entries,history};
   const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
   const a=make('a');a.href=url;a.download='csango-local-v'+result.version+'.json';a.click();URL.revokeObjectURL(url);
-  toast('Local version exported.'); 
+  data={version,entries,history};drafts={};renderAll();toast('Local version exported.');
 }
 $('import').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
