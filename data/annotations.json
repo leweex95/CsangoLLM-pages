@@ -1,5 +1,36 @@
 {
-  "version": 0,
-  "entries": {},
-  "history": []
+  "version": 1,
+  "entries": {
+    "DEMO-003": {
+      "tags": [
+        "romanian"
+      ],
+      "status": "pending",
+      "translation": "Így csináljuk reggel.",
+      "updated_at": "2026-12-30T13:45:15+00:00",
+      "revision": 1,
+      "reviewer": "leweex95"
+    }
+  },
+  "history": [
+    {
+      "request_id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "updated_at": "2026-12-30T13:45:15+00:00",
+      "issue": 1,
+      "changes": [
+        {
+          "id": "DEMO-003",
+          "tags": [
+            "romanian"
+          ],
+          "status": "pending",
+          "translation": "Így csináljuk reggel.",
+          "updated_at": "2026-12-30T13:45:15+00:00",
+          "revision": 1,
+          "reviewer": "leweex95"
+        }
+      ]
+    }
+  ]
 }
