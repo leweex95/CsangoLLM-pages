@@ -18,16 +18,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: leweex95/CsangoLLM
+          ref: master
+          path: lab-source
       - name: Check studio and revision validation
         run: |
           node --check app.js
+          node --check console.js
+          node --test tests/release-gate.test.cjs
           python3 -m unittest discover -s tests -v
       - uses: actions/configure-pages@v5
       - name: Stage public assets
         run: |
-          mkdir site
-          cp index.html style.css app.js site/
-          cp -R data site/
+          python3 lab-source/deploy/build-console.py --studio . --output site
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
