@@ -1,14 +1,92 @@
 [
-  {"id":"DEMO-001","source":"A kert mellett van egy ösvény.","translation":"A kert mellett van egy ösvény.","origin":"Synthetic example"},
-  {"id":"DEMO-002","source":"Ma korán indultunk útnak.","translation":"Ma korán indultunk útnak.","origin":"Synthetic example"},
-  {"id":"DEMO-003","source":"Aşa facem dimineaţa.","translation":"Így csináljuk reggel.","origin":"Synthetic example"},
-  {"id":"DEMO-004","source":"A felvétel második része következik.","translation":"A felvétel második része következik.","origin":"Synthetic example"},
-  {"id":"DEMO-005","source":"A kék korsót tedd az asztalra.","translation":"A kék korsót tedd az asztalra.","origin":"Synthetic example"},
-  {"id":"DEMO-006","source":"Hát?","translation":"Hát?","origin":"Synthetic example"},
-  {"id":"DEMO-007","source":"[érthetetlen hang]","translation":"","origin":"Synthetic example"},
-  {"id":"DEMO-008","source":"A juhok a dombon legelnek.","translation":"A juhok a dombon legelnek.","origin":"Synthetic example"},
-  {"id":"DEMO-009","source":"Închide fereastra, te rog.","translation":"Kérlek, csukd be az ablakot.","origin":"Synthetic example"},
-  {"id":"DEMO-010","source":"A kenyér még meleg.","translation":"A kenyér még meleg.","origin":"Synthetic example"},
-  {"id":"DEMO-011","source":"A következő beszélő jelölése: B.","translation":"A következő beszélő jelölése: B.","origin":"Synthetic example"},
-  {"id":"DEMO-012","source":"A kapu előtt vártak.","translation":"A kapu előtt vártak.","origin":"Synthetic example"}
+  {
+    "id": "DEMO-001",
+    "source": "A kert mellett van egy ösvény.",
+    "translation": "A kert mellett van egy ösvény.",
+    "origin": "Synthetic example"
+  },
+  {
+    "id": "DEMO-002",
+    "source": "Ma korán indultunk útnak.",
+    "translation": "Ma korán indultunk útnak.",
+    "origin": "Synthetic example"
+  },
+  {
+    "id": "DEMO-003",
+    "source": "Aşa facem dimineaţa.",
+    "translation": "Így csináljuk reggel.",
+    "origin": "Synthetic example",
+    "tags": [
+      "romanian"
+    ]
+  },
+  {
+    "id": "DEMO-004",
+    "source": "A felvétel második része következik.",
+    "translation": "A felvétel második része következik.",
+    "origin": "Synthetic example",
+    "tags": [
+      "non_original"
+    ]
+  },
+  {
+    "id": "DEMO-005",
+    "source": "A kék korsót tedd az asztalra.",
+    "translation": "A kék korsót tedd az asztalra.",
+    "origin": "Synthetic example"
+  },
+  {
+    "id": "DEMO-006",
+    "source": "Hát?",
+    "translation": "Hát?",
+    "origin": "Synthetic example",
+    "tags": [
+      "low_value"
+    ]
+  },
+  {
+    "id": "DEMO-007",
+    "source": "[érthetetlen hang]",
+    "translation": "",
+    "origin": "Synthetic example",
+    "tags": [
+      "unintelligible"
+    ]
+  },
+  {
+    "id": "DEMO-008",
+    "source": "A juhok a dombon legelnek.",
+    "translation": "A juhok a dombon legelnek.",
+    "origin": "Synthetic example"
+  },
+  {
+    "id": "DEMO-009",
+    "source": "Închide fereastra, te rog.",
+    "translation": "Kérlek, csukd be az ablakot.",
+    "origin": "Synthetic example",
+    "tags": [
+      "romanian"
+    ]
+  },
+  {
+    "id": "DEMO-010",
+    "source": "A kenyér még meleg.",
+    "translation": "A kenyér még meleg.",
+    "origin": "Synthetic example"
+  },
+  {
+    "id": "DEMO-011",
+    "source": "A következő beszélő jelölése: B.",
+    "translation": "A következő beszélő jelölése: B.",
+    "origin": "Synthetic example",
+    "tags": [
+      "non_original"
+    ]
+  },
+  {
+    "id": "DEMO-012",
+    "source": "A kapu előtt vártak.",
+    "translation": "A kapu előtt vártak.",
+    "origin": "Synthetic example"
+  }
 ]
