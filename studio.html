@@ -15,8 +15,12 @@
   <main>
     <section class="intro">
       <div><div class="eyebrow"><span class="dash"></span> FIELDWORK / QUALITY CONTROL</div><h1>Annotation studio<span>.</span></h1><p>Review language, provenance and meaning, one entry at a time.</p></div>
-      <div class="version"><span>DATASET VERSION</span><strong id="version">—</strong><small id="sync">Connecting to dataset</small></div>
+      <div class="version"><span id="version-label">DATASET VERSION</span><strong id="version">—</strong><small id="sync">Connecting to dataset</small></div>
     </section>
+    <aside id="private-entry" class="private-entry">
+      <div><strong>Private research annotation</strong><p>Review the real training queue and release versions through the local console on your PC. Public examples below are synthetic.</p></div>
+      <a href="http://127.0.0.1:18770/#annotation" target="_blank" rel="noopener">Open local annotation ↗</a>
+    </aside>
     <section class="workspace" aria-label="Annotation workspace">
       <aside class="sidebar">
         <div class="sectionlabel">WORKSPACE</div>
@@ -30,7 +34,7 @@
         <p class="sidecopy">Public examples are synthetic. Open the local console to review private research entries.</p>
         <a class="quiet" href="http://127.0.0.1:18770/#annotation" target="_blank" rel="noopener">Open local annotation ↗</a>
         <button id="import" class="quiet">Import local JSON ↗</button><input id="file" type="file" accept=".json,application/json" hidden>
-        <button id="export" class="quiet" hidden>Export local version ↓</button><button id="public" class="quiet" hidden>Return to public dataset</button>
+        <button id="export" class="quiet" hidden>Export local version ↓</button><button id="public" class="quiet" hidden>Return to previous queue</button>
         <label class="fieldlabel" for="release-version">Release version</label>
         <input id="release-version" value="v1.0.0" aria-label="Dataset release version">
         <button id="release" class="quiet" disabled title="Import reviewed records with frozen splits">Release dataset locally</button>

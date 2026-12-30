@@ -1,4 +1,5 @@
 'use strict';
+if (window.self !== window.top) document.body.classList.add('in-console');
 const REPO = 'leweex95/CsangoLLM-pages';
 const TAGS = [
   ['romanian','Romanian only','#79bdf0','Entire utterance is Romanian'],
@@ -51,6 +52,7 @@ function renderStats() {
   $('percent').textContent = pct+'%'; $('bar').style.width = pct+'%';
   $('progress').textContent = n+' of '+lex.length+' reviewed';
   $('version').textContent = local ? 'Local revision '+data.version : 'Synthetic demo';
+  $('version-label').textContent = local ? 'LOCAL DATA STORE' : 'PUBLIC PREVIEW';
   const nDraft = Object.keys(drafts).length;
   $('dirty').textContent = nDraft ? nDraft+' pending '+(nDraft===1?'entry':'entries') : 'No pending changes';
   $('save').disabled = !nDraft;
@@ -176,6 +178,7 @@ async function init() {
       if (!response.ok) throw Error('Private annotation data unavailable.');
       const obj=await response.json();
       local=true; managed=true; lex=obj.lexicon; data=obj; selected=lex[0]?.id;
+      $('private-entry').hidden=true;
       for (const [id,label] of Object.entries(data.entries)) {
         if (label.review_basis === 'owner_directed_bulk_status') {
           label.tags=[...new Set([...(label.tags||[]),'auto_labeled'])];
@@ -185,6 +188,7 @@ async function init() {
       $('public').hidden=true; $('export').hidden=true;
       renderAll(); return;
     }
+    $('version-label').textContent='PUBLIC PREVIEW';
     const response=await fetch('data/lexicon.json'); if(!response.ok)throw Error('load');
     lex=await response.json();
     try {const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');drafts=saved.drafts||{};pending=saved.pending||null} catch (_) {}
@@ -292,7 +296,8 @@ $('file').onchange=async e=>{
     const file=e.target.files[0];if(!file)return;
     const obj=JSON.parse(await file.text()), rows=Array.isArray(obj)?obj:obj.lexicon;
     if(!Array.isArray(rows)||!rows.length||rows.length>10000||rows.some(x=>typeof x.id!=='string'||typeof x.source!=='string')||new Set(rows.map(x=>x.id)).size!==rows.length)throw Error('Expected unique id and source fields.');
-    if(!local)publicSnapshot={lex,data,drafts,selected,pending};
+    if(!local || managed)publicSnapshot={lex,data,drafts,selected,pending,local,managed};
+    managed=false;
     local=true;lex=rows;data={version:obj.version||0,entries:obj.entries||{},history:obj.history||[]};
     if(consoleToken) {
       const ids=lex.map(row=>row.record_id||row.id);
@@ -310,8 +315,9 @@ $('file').onchange=async e=>{
 $('export').onclick=exportLocal;
 $('public').onclick=()=>{
   if(!publicSnapshot)return;
-  ({lex,data,drafts,selected,pending}=publicSnapshot);local=false;publicSnapshot=null;
-  $('sync').textContent='Live version history';$('export').hidden=true;$('public').hidden=true;
+  ({lex,data,drafts,selected,pending,local,managed}=publicSnapshot);publicSnapshot=null;
+  $('sync').textContent=managed?'Private local store · training queue':'Live version history';
+  $('export').hidden=true;$('public').hidden=true;
   filter='all';query='';$('search').value='';renderAll();
 };
 init();
