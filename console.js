@@ -1,24 +1,57 @@
-const routes = {
-  'Data monitoring': 'lab/console/operations.html?view=data', Annotation: 'studio.html',
-  Models: 'lab/console/operations.html?view=models',
-  Training: 'lab/console/operations.html?view=training',
-  Evaluation: 'lab/monitor/index.html', Releases: 'lab/monitor/continuous.html',
-  Translator: 'lab/translator/index.html', Lexicon: 'lab/lexicon/index.html'
-};
-const tabs = document.querySelector('#tabs');
+const groups = [
+  ['Data', [
+    ['Data monitoring', 'lab/console/operations.html?view=data', '◫'],
+    ['Annotation', 'lab/console/operations.html?view=annotations', '✎'],
+    ['Lexicon', 'lab/lexicon/index.html', '≡']
+  ]],
+  ['Models', [
+    ['Training', 'lab/console/operations.html?view=training', '▥'],
+    ['Evaluation', 'lab/monitor/index.html', '◴'],
+    ['Registry', 'lab/console/operations.html?view=models', '◇'],
+    ['Translator', 'lab/translator/index.html', '⇄']
+  ]],
+  ['Operations', [
+    ['Releases', 'lab/monitor/continuous.html', '↗']
+  ]]
+];
+const routes = new Map(groups.flatMap(([,items]) => items.map(([name,url,icon]) =>
+  [name.toLowerCase().replaceAll(' ', '-'), {name,url,icon}])));
+const nav = document.querySelector('#tabs');
 const frame = document.querySelector('#workspace');
-const local = ['localhost','127.0.0.1'].includes(location.hostname);
-document.querySelector('#environment').textContent = local ? 'Local workspace' : 'Public workspace';
-document.querySelector('#local-link').hidden = local;
+document.querySelector('#environment').textContent =
+  ['localhost','127.0.0.1'].includes(location.hostname) ? 'Local workspace' : 'Public workspace';
+for (const [label, items] of groups) {
+  const section = document.createElement('section');
+  const heading = document.createElement('h2');
+  heading.textContent = label;
+  section.append(heading);
+  for (const [name] of items) {
+    const key = name.toLowerCase().replaceAll(' ', '-');
+    const link = document.createElement('a');
+    link.href = '#' + key;
+    link.dataset.key = key;
+    const icon = document.createElement('span');
+    icon.className = 'nav-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = routes.get(key).icon;
+    link.append(icon, document.createTextNode(name));
+    section.append(link);
+  }
+  nav.append(section);
+}
+let active;
 function select() {
-  const key = Object.keys(routes).find(k => k.toLowerCase().replaceAll(' ', '-') === location.hash.slice(1)) || 'Data monitoring';
-  frame.src = routes[key]; frame.title = key + ' workspace';
-  for (const button of tabs.children) button.setAttribute('aria-current', button.dataset.key === key ? 'page' : 'false');
+  const key = routes.has(location.hash.slice(1)) ? location.hash.slice(1) : 'data-monitoring';
+  if (active === key) return;
+  active = key;
+  const route = routes.get(key);
+  frame.src = route.url;
+  frame.title = route.name + ' workspace';
+  document.querySelector('#current').textContent = route.name;
+  for (const link of nav.querySelectorAll('a')) {
+    if (link.dataset.key === key) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
 }
-for (const key of Object.keys(routes)) {
-  const button = document.createElement('button');
-  button.textContent = key; button.dataset.key = key;
-  button.onclick = () => { const hash = '#' + key.toLowerCase().replaceAll(' ', '-'); if (location.hash === hash) return; location.hash = hash; };
-  tabs.append(button);
-}
-addEventListener('hashchange', select); select();
+addEventListener('hashchange', select);
+select();
