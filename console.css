@@ -34,6 +34,9 @@ main { min-width: 0; }
 .crumb strong { color: #e4eaf3; font-weight: 600; }
 .topbar a { text-decoration: none; }
 .topbar a:hover { color: var(--accent); }
+.workspace-links { display: flex; align-items: center; gap: .75rem; }
+.workspace-links[hidden] { display: none; }
+.topbar .open-workspace { color: var(--accent); border: 1px solid #315752; border-radius: .65rem; padding: .4rem .65rem; }
 iframe { display: block; width: 100%; height: calc(100dvh - 61px); border: 0; background: #0b1019; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (max-width: 800px) {
@@ -46,6 +49,8 @@ iframe { display: block; width: 100%; height: calc(100dvh - 61px); border: 0; ba
   nav section { display: flex; margin: 0; }
   nav a { white-space: nowrap; padding: .45rem .65rem; }
   .topbar { height: 44px; padding: 0 .85rem; }
+  .crumb > span { display: none; }
+  .workspace-links { gap: .4rem; }
   iframe { height: calc(100dvh - 132px); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

@@ -18,6 +18,7 @@ const routes = new Map(groups.flatMap(([,items]) => items.map(([name,url,icon]) 
   [name.toLowerCase().replaceAll(' ', '-'), {name,url,icon}])));
 const nav = document.querySelector('#tabs');
 const frame = document.querySelector('#workspace');
+document.querySelector('#workspace-links').hidden = ['localhost','127.0.0.1'].includes(location.hostname);
 document.querySelector('#environment').textContent =
   ['localhost','127.0.0.1'].includes(location.hostname) ? 'Local workspace' : 'Public workspace';
 for (const [label, items] of groups) {
