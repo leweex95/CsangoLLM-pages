@@ -3,16 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0c111c">
+  <meta name="theme-color" content="#0b1019">
   <title>CsángóLLM · Research console</title>
   <link rel="stylesheet" href="console.css">
 </head>
 <body>
-  <header><div class="brand"><i aria-hidden="true">✳</i><strong>CsángóLLM</strong><span>Research console</span></div>
-    <div class="connection"><span id="environment">Public workspace</span>
-      <a id="local-link" href="http://127.0.0.1:18770/" target="_blank" rel="noopener">Open local console ↗</a></div></header>
-  <nav aria-label="Research tools" id="tabs"></nav>
-  <main><iframe id="workspace" title="Research workspace"></iframe></main>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#data-monitoring"><span class="mark" aria-hidden="true">✳</span><span><strong>CsángóLLM</strong><small>Research console</small></span></a>
+      <nav id="tabs" aria-label="Research tools"></nav>
+      <div class="sidefoot"><span class="indicator"></span><span id="environment">Public workspace</span></div>
+    </aside>
+    <main>
+      <header class="topbar"><div class="crumb"><span>Workspace</span><span aria-hidden="true">/</span><strong id="current">Data monitoring</strong></div>
+        <a href="https://github.com/leweex95/CsangoLLM" target="_blank" rel="noopener noreferrer">Repository ↗</a></header>
+      <iframe id="workspace" title="Research workspace"></iframe>
+    </main>
+  </div>
   <script src="console.js"></script>
 </body>
 </html>
